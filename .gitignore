@@ -1,0 +1,7 @@
+build
+outputs
+data
+eval_data
+*.egg-info
+*.pyc
+*.pem

@@ -1,0 +1,7 @@
+OpenArm LeRobot Plugin
+Copyright 2026 RT Corporation
+
+This product includes the OpenArm v2.0 robot model (URDF) from Enactic, Inc.,
+Copyright 2026 Enactic, Inc., licensed under the Apache License, Version 2.0,
+with modifications by RT Corporation (see the comments at the top of
+plugins/lerobot_teleoperator_openarm_vr/src/lerobot_teleoperator_openarm_vr/*.urdf).

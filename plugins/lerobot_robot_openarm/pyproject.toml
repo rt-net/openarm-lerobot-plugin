@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_robot_openarm"
+authors = [
+  { name="Sota Nakamura", email="sota.nakamura@rt-net.jp" },
+]
+description = "OpenArm for LeRobot"
+version = "1.0.0"
+license = "Apache-2.0"
+dependencies = [
+  # The RT version of LeRobot, pinned to a commit of its openarm branch. The other plugins
+  # depend on lerobot without a URL and get this one, since every setup installs this plugin.
+  # Install with `uv pip install --no-sources` so that torch comes from PyPI (CUDA 13.0),
+  # not from the CUDA 12.8 index that lerobot's [tool.uv.sources] names.
+  "lerobot[core_scripts,damiao,training] @ git+https://github.com/rt-net/lerobot.git@a5b794c6bf009064dc609c22fb2b4202be1289b4",
+  "numpy",
+  "opencv_python",
+]

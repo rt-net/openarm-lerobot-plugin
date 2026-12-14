@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+        <title>Teleoperation</title>
+        <style>
+            html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            #renderCanvas {
+                width: 100%;
+                height: 100%;
+                touch-action: none;
+            }
+        </style>
+        <!-- Pin the version, as the unversioned URL serves new builds without notice. The page sends commands
+             to the robot, so also check the hash in case the file on the CDN is replaced -->
+        <script src="https://cdn.babylonjs.com/v9.32.0/babylon.js"
+            integrity="sha384-1XDybi1454WehNQaPHwhcTlpJ6oDdq/L4KKyDu7JiWPOBUzoBC0yEcuKDzHpdXyo"
+            crossorigin="anonymous"></script>
+    </head>
+   <body>
+	<canvas id="renderCanvas"></canvas>
+	<script>
+        //BABYLON.WebXRMotionControllerManager.BaseRepositoryUrl = "";
+        const canvas = document.getElementById("renderCanvas");
+        const engine = new BABYLON.Engine(canvas, true);
+        const scene = new BABYLON.Scene(engine);
+        const camera = new BABYLON.UniversalCamera("camera", BABYLON.Vector3.Zero())
+        var pc = null;
+        var channel = null;
+        var connecting = false;
+        const robotCamera = new BABYLON.TransformNode("robotCamera", scene);
+        // Downward tilt of the stereo camera on the robot
+        const CAMERA_PITCH = 68;
+        // Far enough that the offset between the eyes is negligible
+        const SCREEN_DISTANCE = 10;
+        var video = null;
+        var cameraInfo = null;
+        var display = null;
+        var displayObserver = null;
+
+        function createStereoScreen() {
+            const { width, height, fx, fy, cx, cy } = cameraInfo;
+            const plane = BABYLON.MeshBuilder.CreatePlane("stereo", { width: SCREEN_DISTANCE * width / fx, height: SCREEN_DISTANCE * height / fy }, scene);
+            plane.position = new BABYLON.Vector3(
+                SCREEN_DISTANCE * (width / 2 - cx) / fx, -SCREEN_DISTANCE * (height / 2 - cy) / fy, SCREEN_DISTANCE);
+            const texture = new BABYLON.VideoTexture("stereo", video, scene, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE, { autoPlay: true, muted: true });
+            texture.uScale = 0.5;
+            const material = new BABYLON.StandardMaterial("stereo", scene);
+            material.emissiveTexture = texture;
+            material.disableLighting = true;
+            plane.material = material;
+            // The frame is side-by-side: the left half for the left eye and the right half for the right eye
+            displayObserver = scene.onBeforeCameraRenderObservable.add((camera) => {
+                texture.uOffset = camera.isRightCamera ? 0.5 : 0;
+            });
+            return plane;
+        }
+
+        function disposeDisplay() {
+            if (!display) {
+                return;
+            }
+            scene.onBeforeCameraRenderObservable.remove(displayObserver);
+            displayObserver = null;
+            display.dispose(false, true);
+            display = null;
+        }
+
+        function createDisplay() {
+            // Recreate the display for each new stream or camera info, as the screen size depends on the camera info
+            disposeDisplay();
+            if (!video || !cameraInfo) {
+                return;
+            }
+            display = createStereoScreen();
+            display.parent = robotCamera;
+        }
+
+        function isDisconnected() {
+            // The data channel can stay open for a while after ICE fails, so check the peer connection as well. "disconnected" may recover by itself
+            return !pc || ["failed", "closed"].includes(pc.connectionState)
+                || ["closing", "closed"].includes(channel?.readyState);
+        }
+
+        async function connectAsync() {
+            if (connecting) {
+                return;
+            }
+            connecting = true;
+            try {
+                await negotiateAsync();
+            } catch (error) {
+                console.error("WebRTC connection failed:", error);
+            } finally {
+                connecting = false;
+            }
+        }
+
+        async function negotiateAsync() {
+            if (pc) {
+                pc.close();
+            }
+            // The camera info of the previous connection may not match the new stream
+            cameraInfo = null;
+            disposeDisplay();
+            pc = new RTCPeerConnection({"iceServers": []});
+            channel = pc.createDataChannel("state")
+            channel.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                if (message.camera) {
+                    cameraInfo = message.camera;
+                    createDisplay();
+                }
+            };
+            pc.addEventListener("track", (event) => {
+                if (event.track.kind == 'video') {
+                    // Use a new video element for each stream. When the stream of an element is replaced without
+                    // reloading the page, the video texture stays black (seen when the frame size changed)
+                    disposeDisplay();
+                    if (video) {
+                        video.srcObject = null;
+                    }
+                    video = document.createElement("video");
+                    video.muted = true;
+                    video.playsInline = true;
+                    video.srcObject = event.streams[0];
+                    createDisplay();
+                }
+            });
+            pc.addTransceiver("video", { "direction": "recvonly" });
+            var offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            async function waitForIceGatheringComplete() {
+                return new Promise((resolve) => {
+                if (pc.iceGatheringState === 'complete') {
+                    resolve();
+                } else {
+                    const checkState = () => {
+                        if (pc.iceGatheringState === 'complete') {
+                            pc.removeEventListener('icegatheringstatechange', checkState);
+                            resolve();
+                        }
+                    };
+                    pc.addEventListener('icegatheringstatechange', checkState);
+                    pc.onicecandidate = (event) => {
+                        if (event.candidate) {
+                            console.log('候補:', event.candidate.candidate);
+                        } else {
+                            console.log('ICE候補の収集が完了しました');
+                            resolve()
+                        }
+                    };
+                }
+                });
+            }
+            await waitForIceGatheringComplete();
+            var response = await fetch("/offer", {
+                body: JSON.stringify({
+                    sdp: offer.sdp,
+                    type: offer.type,
+                }),
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                method: 'POST'
+            });
+            var answer = await response.json();
+            await pc.setRemoteDescription(answer);
+        }
+        var rightController = null;
+        var leftController = null;
+        var xrCamera = null;
+        var forwardRotation = BABYLON.Quaternion.Identity();
+
+        function resetForward() {
+            const yaw = xrCamera.rotationQuaternion.toEulerAngles().y;
+            forwardRotation = BABYLON.Quaternion.RotationYawPitchRoll(yaw, 0, 0);
+        }
+
+        function toForwardPosition(position) {
+            const inverse = BABYLON.Quaternion.Inverse(forwardRotation);
+            return position.applyRotationQuaternion(inverse).asArray();
+        }
+
+        function toForwardQuaternion(quaternion) {
+            const inverse = BABYLON.Quaternion.Inverse(forwardRotation);
+            return inverse.multiply(quaternion).asArray();
+        }
+
+        function extractMotionControllerComponents(motionController) {
+            const components = {};
+            for (const [id, component] of Object.entries(motionController.components)) {
+                components[id] = {
+                    id: component.id,
+                    type: component.type,
+                    value: component.value,
+                    axes: {x: component.axes.x, y: component.axes.y},
+                };
+            }
+            return components;
+        }
+
+        scene.createDefaultXRExperienceAsync({ disableTeleportation: true }).then((xr) => {
+            xr.input.onControllerAddedObservable.add((webXRInputSource) => {
+                if (webXRInputSource.inputSource.handedness == "right") {
+                    rightController = webXRInputSource;
+                }
+                else if (webXRInputSource.inputSource.handedness == "left") {
+                    leftController = webXRInputSource;
+                    webXRInputSource.onMotionControllerInitObservable.add((motionController) => {
+                        motionController.getComponent("y-button")?.onButtonStateChangedObservable.add((component) => {
+                            if (component.changes.pressed && component.pressed) {
+                                resetForward();
+                                if (isDisconnected()) {
+                                    connectAsync();
+                                }
+                            }
+                        });
+                    });
+                }
+            });
+            xrCamera = xr.input.xrCamera;
+            connectAsync();
+        });
+        scene.onBeforeRenderObservable.add(() => {
+            if (xrCamera) {
+                // The flat stereo screen keeps its angular size by following the head position
+                robotCamera.position.copyFrom(xrCamera.position);
+                robotCamera.rotationQuaternion = BABYLON.Quaternion.RotationYawPitchRoll(
+                    forwardRotation.toEulerAngles().y, BABYLON.Tools.ToRadians(CAMERA_PITCH), 0);
+            }
+            if(rightController && leftController && xrCamera && channel && channel.readyState === "open") {
+                if (rightController.motionController && leftController.motionController) {
+                    var button = rightController.motionController.getComponent("a-button");
+                    var rightTrigger = rightController.motionController.getComponent("xr-standard-trigger")
+                    var leftTrigger = leftController.motionController.getComponent("xr-standard-trigger")
+                    if (button && rightTrigger && leftTrigger) {
+                        channel.send(JSON.stringify({
+                            leftController: {
+                                profileId: leftController.motionController.profileId,
+                                position: toForwardPosition(leftController.grip.position),
+                                quaternion: toForwardQuaternion(leftController.pointer.absoluteRotationQuaternion),
+                                components: extractMotionControllerComponents(leftController.motionController)
+                            },
+                            rightController: {
+                                profileId: rightController.motionController.profileId,
+                                position: toForwardPosition(rightController.grip.position),
+                                quaternion: toForwardQuaternion(rightController.pointer.absoluteRotationQuaternion),
+                                components: extractMotionControllerComponents(rightController.motionController)
+                            },
+                            headMountedDisplay: {
+                                position: toForwardPosition(xrCamera.position),
+                                quaternion: toForwardQuaternion(xrCamera.rotationQuaternion),
+                                components: {}
+                            }
+                        }));
+                    }
+                }
+            }
+        });
+        engine.runRenderLoop(() => {scene.render();});
+	</script>
+   </body>
+</html>

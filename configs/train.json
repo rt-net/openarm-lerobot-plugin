@@ -1,0 +1,47 @@
+{
+    "dataset": {
+        "repo_id": "user/task0",
+        "root": "data/task0",
+        "use_imagenet_stats": true
+    },
+    "policy": {
+        "type": "act",
+        "repo_id": "user/act_task0",
+        "push_to_hub": false,
+        "n_obs_steps": 1,
+        "chunk_size": 100,
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01,
+        "vision_backbone": "resnet18",
+        "pretrained_backbone_weights": "ResNet18_Weights.IMAGENET1K_V1",
+        "replace_final_stride_with_dilation": false,
+        "pre_norm": false,
+        "dim_model": 512,
+        "n_heads": 8,
+        "dim_feedforward": 3200,
+        "feedforward_activation": "relu",
+        "n_encoder_layers": 4,
+        "n_decoder_layers": 1,
+        "use_vae": true,
+        "latent_dim": 32,
+        "n_vae_encoder_layers": 4,
+        "dropout": 0.1,
+        "kl_weight": 10.0,
+        "optimizer_lr": 1e-05,
+        "optimizer_weight_decay": 0.0001,
+        "optimizer_lr_backbone": 1e-05
+    },
+    "output_dir": "outputs/train/act_task0",
+    "job_name": "act_task0",
+    "seed": 1000,
+    "num_workers": 4,
+    "batch_size": 8,
+    "steps": 20000,
+    "save_freq": 2000,
+    "log_freq": 200,
+    "save_checkpoint": true,
+    "wandb": {
+        "enable": false,
+        "project": "lerobot"
+    }
+}

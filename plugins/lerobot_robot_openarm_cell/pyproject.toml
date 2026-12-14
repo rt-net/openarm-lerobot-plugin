@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_robot_openarm_cell"
+authors = [{name = "Sota Nakamura", email = "sota.nakamura@rt-net.jp"}]
+description = "OpenArm cell plugin for LeRobot"
+version = "1.0.0"
+license = "Apache-2.0"
+# Dependencies mirror the original robot package.
+dependencies = [
+    "lerobot[damiao]",
+    # OpenArmCell relies on the internals of OpenArm, so release both with the same version.
+    "lerobot_robot_openarm==1.0.0",
+    "numpy",
+    # Built from source against the apt libopenarm-can-dev; keep both at the same version.
+    # Not pinned: the PPA keeps only its latest version, so a pin would drift away from apt.
+    "openarm_can>=1.4.1",
+    "opencv_python",
+]

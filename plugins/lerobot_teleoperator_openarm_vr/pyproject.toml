@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_teleoperator_openarm_vr"
+authors = [
+  { name="Sota Nakamura", email="sota.nakamura@rt-net.jp" },
+]
+description = "OpenArm VR Teleoperator for LeRobot"
+version = "1.0.0"
+license = "Apache-2.0"
+dependencies = [
+  "lerobot[placo-dep]",
+  "aiohttp",
+  "aiortc",
+  "av",
+  "numpy",
+  "opencv_python",
+  "placo",
+  "pynput",
+  "scipy",
+]
+
+[tool.setuptools.package-data]
+lerobot_teleoperator_openarm_vr = [
+    "*.html",
+    "*.urdf"
+]

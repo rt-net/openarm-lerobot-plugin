@@ -1,0 +1,142 @@
+{
+    "robot": {
+        "type": "openarm_cell",
+        "left_arm_config": {
+            "port": "can1",
+            "can_interface": "socketcan",
+            "use_can_fd": true,
+            "can_bitrate": 1000000,
+            "can_data_bitrate": 5000000,
+            "disable_torque_on_disconnect": true,
+            "use_velocity_and_torque": false,
+            "max_relative_target": null,
+            "motor_config": {
+                "joint_1": [1, 17, "dm8009"],
+                "joint_2": [2, 18, "dm8009"],
+                "joint_3": [3, 19, "dm4340"],
+                "joint_4": [4, 20, "dm4340"],
+                "joint_5": [5, 21, "dm4310"],
+                "joint_6": [6, 22, "dm4310"],
+                "joint_7": [7, 23, "dm4310"],
+                "gripper": [8, 24, "dm4310"]
+            },
+            "joint_limits": {
+                "joint_1": [-200.0, 80.0],
+                "joint_2": [-190.0, 10.0],
+                "joint_3": [-90.0, 90.0],
+                "joint_4": [0.0, 140.0],
+                "joint_5": [-90.0, 90.0],
+                "joint_6": [-45.0, 45.0],
+                "joint_7": [-90.0, 90.0],
+                "gripper": [-10.0, 45.0]
+            },
+            "position_kp": [70.0, 70.0, 70.0, 60.0, 10.0, 10.0, 10.0, 5.0],
+            "position_kd": [2.75, 2.5, 2.0, 2.0, 0.7, 0.6, 0.5, 0.1]
+        },
+        "right_arm_config": {
+            "port": "can0",
+            "can_interface": "socketcan",
+            "use_can_fd": true,
+            "can_bitrate": 1000000,
+            "can_data_bitrate": 5000000,
+            "disable_torque_on_disconnect": true,
+            "use_velocity_and_torque": false,
+            "max_relative_target": null,
+            "motor_config": {
+                "joint_1": [1, 17, "dm8009"],
+                "joint_2": [2, 18, "dm8009"],
+                "joint_3": [3, 19, "dm4340"],
+                "joint_4": [4, 20, "dm4340"],
+                "joint_5": [5, 21, "dm4310"],
+                "joint_6": [6, 22, "dm4310"],
+                "joint_7": [7, 23, "dm4310"],
+                "gripper": [8, 24, "dm4310"]
+            },
+            "joint_limits": {
+                "joint_1": [-80.0, 200.0],
+                "joint_2": [-10.0, 190.0],
+                "joint_3": [-90.0, 90.0],
+                "joint_4": [0.0, 140.0],
+                "joint_5": [-90.0, 90.0],
+                "joint_6": [-45.0, 45.0],
+                "joint_7": [-90.0, 90.0],
+                "gripper": [-45.0, 10.0]
+            },
+            "position_kp": [70.0, 70.0, 70.0, 60.0, 10.0, 10.0, 10.0, 5.0],
+            "position_kd": [2.75, 2.5, 2.0, 2.0, 0.7, 0.6, 0.5, 0.1]
+        },
+        "cameras": {
+            "head_stereo": {
+                "type": "opencv",
+                "index_or_path": "/dev/camera_head_stereo",
+                "fps": 30,
+                "width": 2560,
+                "height": 720,
+                "fourcc": "YUYV"
+            },
+            "wrist_left": {
+                "type": "opencv",
+                "index_or_path": "/dev/camera_wrist_left",
+                "fps": 30,
+                "width": 960,
+                "height": 600,
+                "fourcc": "YUYV"
+            },
+            "wrist_right": {
+                "type": "opencv",
+                "index_or_path": "/dev/camera_wrist_right",
+                "fps": 30,
+                "width": 960,
+                "height": 600,
+                "fourcc": "YUYV"
+            },
+            "ceiling": {
+                "type": "opencv",
+                "index_or_path": "/dev/camera_ceiling",
+                "fps": 30,
+                "width": 960,
+                "height": 600,
+                "fourcc": "YUYV"
+            }
+        },
+        "waypoints": [],
+        "waypoint_time_s": 5.0,
+        "image_output_size": 224,
+        "stereo_output": "left",
+        "max_velocity": [150.0, 150.0, 150.0, 150.0, 150.0, 150.0, 150.0, 280.0],
+        "soft_start_time_s": 2.0,
+        "lifter_config": {
+            "port": "can2",
+            "use_can_fd": true,
+            "initial_height": 0.0
+        }
+    },
+    "teleop": {
+        "type": "openarm_ker",
+        "left_gripper_open": 45.0,
+        "left_gripper_closed": -10.0,
+        "right_gripper_open": -45.0,
+        "right_gripper_closed": 10.0
+    },
+    "dataset": {
+        "repo_id": "user/task0",
+        "root": "data/task0",
+        "single_task": "Pick up the cube",
+        "fps": 30,
+        "episode_time_s": 30,
+        "reset_time_s": 10,
+        "num_episodes": 50,
+        "video": true,
+        "push_to_hub": false,
+        "streaming_encoding": true,
+        "encoder_queue_maxsize": 30,
+        "encoder_threads": null,
+        "num_image_writer_processes": 0,
+        "num_image_writer_threads_per_camera": 4,
+        "video_encoding_batch_size": 1,
+        "no_stamp": false
+    },
+    "display_data": false,
+    "play_sounds": true,
+    "resume": false
+}

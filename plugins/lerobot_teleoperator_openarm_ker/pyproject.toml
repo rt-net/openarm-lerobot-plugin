@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot_teleoperator_openarm_ker"
+authors = [
+  { name="Sota Nakamura", email="sota.nakamura@rt-net.jp" },
+]
+description = "OpenArm KER Teleoperator for LeRobot"
+version = "1.0.0"
+license = "Apache-2.0"
+dependencies = [
+  "lerobot>=0.6.2,<0.7",
+  "numpy",
+  "openarm_ker>=0.3.0,<0.4",
+]
