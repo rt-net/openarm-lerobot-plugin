@@ -1,9 +1,12 @@
+import logging
 import time
 import math
 
 from lerobot_robot_openarm import WAYPOINT_KEYS, OpenArm
 from .config_openarm_cell import OpenArmCellConfig, LifterConfig
 import openarm_can
+
+logger = logging.getLogger(__name__)
 
 # Pose of the arms (in the order of WAYPOINT_KEYS) in which the lifter can move without hitting anything
 _LIFTER_SAFE_POSE = [0, 0, 0, 100, 0, 0, 0, 0] * 2
@@ -50,8 +53,6 @@ class _Lifter:
     TIMEOUT = 60.0 # s
 
     def __init__(self, config: LifterConfig) -> None:
-        if not 0 <= config.initial_height <= self.STROKE:
-            raise ValueError(f"initial_height must be between 0 and {self.STROKE} mm, got {config.initial_height}.")
         self.lifter = openarm_can.OpenArm(config.port, config.use_can_fd)
         self.lifter.init_arm_motors(
             [openarm_can.MotorType.DM4310],
@@ -104,6 +105,8 @@ class _Lifter:
     def goal_height(self, value: float) -> None:
         # Commands from a policy are not limited, so keep the lifter off the mechanical ends
         self._goal_height = max(0.0, min(float(self.STROKE), value))
+        if self._goal_height != value:
+            logger.debug(f"Clipped lifter from {value:.2f} mm to {self._goal_height:.2f} mm")
         self.posvel_control(pos=self._goal_height / self.LEAD * 2 * math.pi, vel=self.VELOCITY)
 
     def posvel_control(self, pos: float, vel: float) -> None:
